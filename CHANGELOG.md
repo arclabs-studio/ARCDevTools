@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **`workflows-ios/tests.yml` reported green on failed builds and tests** — the build and test steps ended in `|| true`, and without `pipefail` the `xcpretty` pipe hid `xcodebuild`'s exit code. Both steps now set `pipefail` and fail the job ([#184](https://github.com/arclabs-studio/ARCDevTools/pull/184)).
+- **`templates/ci_scripts/ci_post_clone.sh` only worked in FavRes** — it hardcoded the FavRes project path, used paths relative to the repository root although Xcode Cloud runs `ci_scripts` from the `ci_scripts` directory, and symlinked SwiftLint into `/usr/local/bin`, which is not writable on Xcode Cloud. It now locates `Package.resolved`, anchors paths to `CI_PRIMARY_REPOSITORY_PATH` and leaves the pinned SwiftLint at `.arc-tools/bin`.
+- **`arcdevtools-setup` installed `ci_scripts/` at the repository root** — Xcode Cloud only recognizes the directory next to the Xcode project or workspace. Setup now installs it there and warns about a leftover root copy.
+- **`git-branch-sync` skill told agents to `git reset --hard` and force-push `develop`** — it now describes the back-merge that `sync-develop.yml` performs and forbids rewriting shared branches.
+
 ## [1.1.2] - 2026-11-06
 
 ### Fixed
