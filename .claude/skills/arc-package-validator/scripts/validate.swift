@@ -271,7 +271,7 @@ class ARCPackageValidator {
                 passed: false,
                 severity: .error,
                 message: "Package.swift not found",
-                fix: "Create Package.swift with swift-tools-version: 6.0"
+                fix: "Create Package.swift with swift-tools-version: 6.2"
             ))
             return
         }
@@ -287,39 +287,69 @@ class ARCPackageValidator {
             return
         }
 
-        // Check swift-tools-version
-        let hasCorrectVersion = content.contains("swift-tools-version: 6.0") ||
-            content.contains("swift-tools-version:6.0")
+        // Check swift-tools-version: below 6.0 is an error, below 6.2 a warning.
+        let toolsVersion = firstVersion(in: content, pattern: #"swift-tools-version:\s*(\d+)\.(\d+)"#)
+        let toolsLabel = toolsVersion.map { "\($0.major).\($0.minor)" } ?? "unknown"
+        let toolsSupported = toolsVersion.map { $0 >= (6, 0) } ?? false
+        let toolsCurrent = toolsVersion.map { $0 >= (6, 2) } ?? false
         addResult(ValidationResult(
             category: category,
             name: "Swift tools version",
-            passed: hasCorrectVersion,
-            severity: .error,
-            message: hasCorrectVersion ? "Using swift-tools-version 6.0" : "Should use swift-tools-version: 6.0",
-            fix: hasCorrectVersion ? nil : "Update first line to: // swift-tools-version: 6.0"
+            passed: toolsCurrent,
+            severity: toolsSupported ? .warning : .error,
+            message: toolsCurrent
+                ? "Using swift-tools-version \(toolsLabel)"
+                : toolsSupported
+                ? "swift-tools-version \(toolsLabel) is below the 6.2 baseline"
+                : "swift-tools-version \(toolsLabel) is not supported (minimum 6.0)",
+            fix: toolsCurrent ? nil : "Update first line to: // swift-tools-version: 6.2"
         ))
 
-        // Check iOS platform
-        let hasiOS17 = content.contains(".iOS(.v17)")
+        // Check iOS platform: below iOS 18 is an error, below iOS 26 a warning.
+        let iOSVersion = firstVersion(in: content, pattern: #"\.iOS\(\s*\.v(\d+)"#)?.major
+        let iOSLabel = iOSVersion.map { "iOS \($0)" } ?? "no iOS platform"
+        let iOSSupported = iOSVersion.map { $0 >= 18 } ?? false
+        let iOSCurrent = iOSVersion.map { $0 >= 26 } ?? false
         addResult(ValidationResult(
             category: category,
-            name: "iOS 17+ platform",
-            passed: hasiOS17,
-            severity: .error,
-            message: hasiOS17 ? "iOS 17+ platform configured" : "Missing iOS 17+ platform requirement",
-            fix: hasiOS17 ? nil : "Add platforms: [.iOS(.v17), .macOS(.v14), .watchOS(.v10), .tvOS(.v17)]"
+            name: "iOS minimum version",
+            passed: iOSCurrent,
+            severity: iOSSupported ? .warning : .error,
+            message: iOSCurrent
+                ? "Minimum \(iOSLabel)"
+                : iOSSupported
+                ? "Minimum \(iOSLabel) is below the iOS 26 baseline"
+                : "Minimum \(iOSLabel) is not supported (minimum iOS 18)",
+            fix: iOSCurrent ? nil : "Set platforms: [.iOS(.v26)] (requires swift-tools-version 6.2)"
         ))
 
-        // Check strict concurrency
-        let hasStrictConcurrency = content.contains("StrictConcurrency")
+        // Check strict concurrency. The Swift 6 language mode enforces complete
+        // checking; tools 6.0+ default to it unless a target opts back to Swift 5.
+        let usesSwift5Mode = content.contains(".v5") || content.contains(".version(\"5\")")
+        let hasStrictConcurrency = content.contains("swiftLanguageModes: [.v6]") ||
+            content.contains("StrictConcurrency") ||
+            (toolsSupported && !usesSwift5Mode)
         addResult(ValidationResult(
             category: category,
             name: "Strict concurrency",
             passed: hasStrictConcurrency,
             severity: .warning,
-            message: hasStrictConcurrency ? "Strict concurrency enabled" : "Strict concurrency not enabled",
-            fix: hasStrictConcurrency ? nil : "Add swiftSettings: [.enableExperimentalFeature(\"StrictConcurrency\")]"
+            message: hasStrictConcurrency ? "Swift 6 language mode (complete concurrency checking)"
+                : "Swift 6 language mode not enabled",
+            fix: hasStrictConcurrency ? nil : "Use swift-tools-version 6.0+ and remove any Swift 5 language mode"
         ))
+    }
+
+    /// Returns the first `major[.minor]` version captured by `pattern` in `content`.
+    private func firstVersion(in content: String, pattern: String) -> (major: Int, minor: Int)? {
+        guard let regex = try? Regex(pattern),
+              let match = content.firstMatch(of: regex),
+              match.output.count > 1,
+              let major = match.output[1].substring.flatMap({ Int($0) }) else {
+            return nil
+        }
+        let minor = match.output.count > 2 ? match.output[2].substring.flatMap { Int($0) } ?? 0 : 0
+        return (major, minor)
     }
 
     private func checkReadme(applyFixes _: Bool) {
@@ -342,7 +372,7 @@ class ARCPackageValidator {
             passed: exists,
             severity: .error,
             message: exists ? "LICENSE found" : "LICENSE not found",
-            fix: exists ? nil : "Add MIT LICENSE file"
+            fix: exists ? nil : "Add LICENSE file (PolyForm Noncommercial 1.0.0)"
         ))
     }
 

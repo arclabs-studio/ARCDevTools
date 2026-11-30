@@ -12,7 +12,7 @@ Condensed validation rules from ARCKnowledge standards.
 |------|-------------|----------|-----------|
 | `Package.swift` | Present, valid manifest | 🔴 Error | packages.md |
 | `README.md` | Present, follows template | 🔴 Error | readme-standards.md |
-| `LICENSE` | MIT license file | 🔴 Error | packages.md |
+| `LICENSE` | PolyForm Noncommercial 1.0.0 license file | 🔴 Error | packages.md |
 | `CHANGELOG.md` | Keep a Changelog format | 🟡 Warning | packages.md |
 | `.gitignore` | Present | 🔵 Info | - |
 
@@ -28,16 +28,16 @@ Condensed validation rules from ARCKnowledge standards.
 ### Package.swift Requirements
 
 ```swift
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
     name: "ARCPackageName",
     platforms: [
-        .iOS(.v17),
-        .macOS(.v14),
-        .watchOS(.v10),
-        .tvOS(.v17)
+        .iOS(.v26),
+        .macOS(.v26),
+        .watchOS(.v26),
+        .tvOS(.v26)
     ],
     products: [
         .library(
@@ -51,10 +51,7 @@ let package = Package(
     targets: [
         .target(
             name: "ARCPackageName",
-            dependencies: [],
-            swiftSettings: [
-                .enableExperimentalFeature("StrictConcurrency")
-            ]
+            dependencies: []
         ),
         .testTarget(
             name: "ARCPackageNameTests",
@@ -65,8 +62,9 @@ let package = Package(
 ```
 
 **Validation rules:**
-- First line: `// swift-tools-version: 6.0`
-- Platforms include `.iOS(.v17)`
+- `swift-tools-version`: 6.2 or later. Below 6.0 is an error; 6.0–6.1 is a warning.
+- iOS minimum: `.iOS(.v26)` or later. Below iOS 18 is an error; iOS 18 is a warning.
+- Swift 6 language mode (the default from tools 6.0); no target opts back to Swift 5.
 - Package name matches directory name
 - Strict concurrency enabled
 
@@ -112,9 +110,9 @@ let package = Package(
 ### Required Badges
 
 ```markdown
-![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)
-![Platforms](https://img.shields.io/badge/Platforms-iOS%2017%20%7C%20macOS%2014-blue.svg)
-![License](https://img.shields.io/badge/License-MIT-green.svg)
+![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)
+![Platforms](https://img.shields.io/badge/Platforms-iOS%2026%20%7C%20macOS%2026-blue.svg)
+![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-green.svg)
 ![Version](https://img.shields.io/badge/Version-X.Y.Z-blue.svg)
 ```
 
