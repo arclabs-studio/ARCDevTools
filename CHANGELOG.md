@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Coverage gate in `workflows-spm/tests.yml`** — the macOS job runs tests with `--enable-code-coverage` and checks line coverage of `Sources/`. Below 80% the job fails; between 80% and 100% it emits a warning. Override with the `COVERAGE_MIN` and `COVERAGE_TARGET` repository variables. Packages below 80% will fail CI after updating the submodule and re-running setup.
-- **Coverage gate in `workflows-ios/tests.yml`** — tests run with `-enableCodeCoverage YES` and the job checks line coverage of the repository's own sources (test bundles, the ARCDevTools submodule and SwiftPM dependencies excluded). Below 60% the job fails; between 60% and 80% it emits a warning. Same `COVERAGE_MIN` / `COVERAGE_TARGET` overrides.
+- **Coverage gate in `workflows-ios/tests.yml`** — tests run with `-enableCodeCoverage YES` and the job checks line coverage of the repository's own sources (test bundles, the ARCDevTools submodule and SwiftPM dependencies excluded). Below 80% the job fails; there is no warning band. Override with the `COVERAGE_MIN` repository variable.
 
 ### Changed
 
