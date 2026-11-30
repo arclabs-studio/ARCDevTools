@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Coverage gate in `workflows-spm/tests.yml`** — the macOS job runs tests with `--enable-code-coverage` and checks line coverage of `Sources/`. Below 80% the job fails; between 80% and 100% it emits a warning. Override with the `COVERAGE_MIN` and `COVERAGE_TARGET` repository variables. Packages below 80% will fail CI after updating the submodule and re-running setup.
+
+### Changed
+
+- **`arc-package-validator` baseline** — `swift-tools-version` below 6.0 is an error and below 6.2 a warning; an iOS minimum below 18 is an error and iOS 18 a warning (baseline iOS 26). The strict-concurrency check accepts the Swift 6 language mode instead of requiring the `StrictConcurrency` experimental feature. The license check names PolyForm Noncommercial 1.0.0 instead of MIT.
+
 ### Fixed
 
 - **`workflows-ios/tests.yml` reported green on failed builds and tests** — the build and test steps ended in `|| true`, and without `pipefail` the `xcpretty` pipe hid `xcodebuild`'s exit code. Both steps now set `pipefail` and fail the job ([#184](https://github.com/arclabs-studio/ARCDevTools/pull/184)).
