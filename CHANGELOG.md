@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Coverage gate in `workflows-spm/tests.yml`** — the macOS job runs tests with `--enable-code-coverage` and checks line coverage of `Sources/`. Below 80% the job fails; between 80% and 100% it emits a warning. Override with the `COVERAGE_MIN` and `COVERAGE_TARGET` repository variables. Packages below 80% will fail CI after updating the submodule and re-running setup.
+- **Coverage gate in `workflows-ios/tests.yml`** — tests run with `-enableCodeCoverage YES` and the job checks line coverage of the repository's own sources (test bundles, the ARCDevTools submodule and SwiftPM dependencies excluded). Below 80% the job fails; there is no warning band. Override with the `COVERAGE_MIN` repository variable.
+
+### Changed
+
+- **`arc-package-validator` baseline** — `swift-tools-version` below 6.0 is an error and below 6.2 a warning; an iOS minimum below 18 is an error and iOS 18 a warning (baseline iOS 26). The strict-concurrency check accepts the Swift 6 language mode instead of requiring the `StrictConcurrency` experimental feature. The license check names PolyForm Noncommercial 1.0.0 instead of MIT.
+
+### Fixed
+
+- **`workflows-ios/tests.yml` reported green on failed builds and tests** — the build and test steps ended in `|| true`, and without `pipefail` the `xcpretty` pipe hid `xcodebuild`'s exit code. Both steps now set `pipefail` and fail the job ([#184](https://github.com/arclabs-studio/ARCDevTools/pull/184)).
+- **`templates/ci_scripts/ci_post_clone.sh` only worked in FavRes** — it hardcoded the FavRes project path, used paths relative to the repository root although Xcode Cloud runs `ci_scripts` from the `ci_scripts` directory, and symlinked SwiftLint into `/usr/local/bin`, which is not writable on Xcode Cloud. It now locates `Package.resolved`, anchors paths to `CI_PRIMARY_REPOSITORY_PATH` and leaves the pinned SwiftLint at `.arc-tools/bin`.
+- **`arcdevtools-setup` installed `ci_scripts/` at the repository root** — Xcode Cloud only recognizes the directory next to the Xcode project or workspace. Setup now installs it there and warns about a leftover root copy.
+- **`git-branch-sync` skill told agents to `git reset --hard` and force-push `develop`** — it now describes the back-merge that `sync-develop.yml` performs and forbids rewriting shared branches.
+
 ## [1.1.2] - 2026-11-06
 
 ### Fixed

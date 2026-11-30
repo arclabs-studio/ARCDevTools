@@ -174,7 +174,7 @@ For high-volume iOS CI/CD, consider these alternatives:
 
 **Setup:** See the complete guide → [`docs/xcode-cloud-setup.md`](./xcode-cloud-setup.md)
 
-**ci_scripts/ Templates:** Copy from [`templates/ci_scripts/`](../templates/ci_scripts/) into your project root.
+**ci_scripts/ Templates:** Copy from [`templates/ci_scripts/`](../templates/ci_scripts/) into the directory that holds your Xcode project or workspace.
 
 ### 2. Codemagic
 

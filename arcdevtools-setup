@@ -1048,7 +1048,14 @@ func setupCIScripts() throws {
         return
     }
 
-    let destDir = projectRoot.appendingPathComponent("ci_scripts")
+    // Xcode Cloud only recognizes ci_scripts/ in the same directory as the Xcode
+    // project or workspace, which is not always the repository root.
+    let projectDir = findXcodeProjectPath()
+        .map { projectRoot.appendingPathComponent($0).deletingLastPathComponent() } ?? projectRoot
+    let destDir = projectDir.appendingPathComponent("ci_scripts")
+    let displayDir = projectDir.standardizedFileURL.path == projectRoot.standardizedFileURL.path
+        ? "ci_scripts"
+        : "\(projectDir.lastPathComponent)/ci_scripts"
     if !fileManager.fileExists(atPath: destDir.path) {
         try fileManager.createDirectory(at: destDir, withIntermediateDirectories: true)
     }
@@ -1063,11 +1070,16 @@ func setupCIScripts() throws {
         try? fileManager.removeItem(at: destFile)
         try content.write(to: destFile, atomically: true, encoding: .utf8)
         try makeExecutable(destFile)
-        printSuccess("   ci_scripts/\(filename)")
+        printSuccess("   \(displayDir)/\(filename)")
+    }
+
+    let staleDir = projectRoot.appendingPathComponent("ci_scripts")
+    if displayDir != "ci_scripts", fileManager.fileExists(atPath: staleDir.path) {
+        printWarning("   ci_scripts/ at the repository root is ignored by Xcode Cloud — remove it")
     }
 
     print("")
-    print("   💡 Commit ci_scripts/ to enable Xcode Cloud customization", color: Color.blue)
+    print("   💡 Commit \(displayDir)/ to enable Xcode Cloud customization", color: Color.blue)
     print("   📖 See docs/xcode-cloud-setup.md for workflow configuration", color: Color.blue)
 }
 

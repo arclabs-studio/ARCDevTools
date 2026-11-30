@@ -202,10 +202,44 @@ jobs:
             -scheme "${{ steps.detect.outputs.scheme }}" \
             -destination "${{ steps.simulator.outputs.destination }}" \
             -configuration Debug \
+            -enableCodeCoverage YES \
+            -resultBundlePath TestResults.xcresult \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             | xcpretty --color --test
+
+      # Line coverage of the repository's own sources: test bundles, the
+      # ARCDevTools submodule and SwiftPM dependencies (checked out outside the
+      # workspace) are excluded. Below COVERAGE_MIN the job fails. Override it
+      # with a repository variable of the same name.
+      - name: Check coverage
+        if: steps.detect.outputs.has_tests == 'true'
+        env:
+          COVERAGE_MIN: ${{ vars.COVERAGE_MIN || '80' }}
+        run: |
+          set -o pipefail
+          read -r COVERED TOTAL <<< "$(xcrun xccov view --report --json TestResults.xcresult | \
+            jq -r --arg root "$PWD/" \
+            '[.targets[] | select(.name | endswith(".xctest") | not) | .files[]
+              | select(.path | startswith($root))
+              | select(.path | contains("/ARCDevTools/") | not)]
+             | "\(map(.coveredLines) | add // 0) \(map(.executableLines) | add // 0)"')"
+
+          if [ "$TOTAL" -eq 0 ]; then
+            echo "::warning::No coverable lines found in the repository sources"
+            exit 0
+          fi
+
+          PERCENT=$(awk -v c="$COVERED" -v t="$TOTAL" 'BEGIN { printf "%.2f", c * 100 / t }')
+          echo "## 📊 Coverage: ${PERCENT}% (${COVERED}/${TOTAL} lines)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Minimum ${COVERAGE_MIN}%" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          if awk -v p="$PERCENT" -v m="$COVERAGE_MIN" 'BEGIN { exit !(p < m) }'; then
+            echo "::error::Coverage ${PERCENT}% is below the minimum ${COVERAGE_MIN}%"
+            exit 1
+          fi
 
       - name: Generate test summary
         if: always()

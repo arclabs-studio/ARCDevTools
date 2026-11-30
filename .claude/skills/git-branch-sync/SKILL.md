@@ -1,119 +1,92 @@
 ---
 name: git-branch-sync
 description: |
-  Synchronize Git branches to the exact same commit point. Use when syncing
-  develop with main after a release, or when asked to "sync branches",
-  "llevar al mismo punto", or "synchronize develop with main". CRITICAL:
-  Uses git reset --hard, NOT merge, to ensure branches point to identical commits.
+  Bring develop back in line with main after a release. Use when syncing
+  develop with main, or when asked to "sync branches", "llevar al mismo
+  punto", or "synchronize develop with main". Uses a back-merge of main into
+  develop. Never resets or force-pushes a shared branch.
 ---
 
 # Git Branch Sync
 
-Synchronizes Git branches to the exact same commit point using `git reset --hard`.
-
-## When to Use This Skill
-
-Use this skill when:
-- **After creating a release tag** on `main`
-- **Syncing `develop` with `main`** after merging a release
-- **Any request to sync/synchronize branches** to the same point
-- **Phrases like**: "sync branches", "llevar al mismo punto", "synchronize develop"
+After a release, `main` holds commits that `develop` does not: the release merge commit and any
+hotfix. Syncing means bringing those commits into `develop` with a **back-merge**. History on a
+shared branch is never rewritten.
 
 ## Critical Rule
 
-**NEVER use `git merge`** when syncing branches to the same point.
+**Never `git reset --hard` and never force-push `main` or `develop`.** Both rewrite history that
+other clones, open pull requests, worktrees and consumer submodules already point to.
+`claude-hooks/block-dangerous-git.sh` blocks both commands.
 
 | Wrong | Right |
 |-------|-------|
-| `git merge main` | `git reset --hard main` |
-| Creates extra commit | Same commit SHA |
+| `git reset --hard main` + `git push --force` | `git merge origin/main --no-ff` + `git push` |
+| Rewrites `develop`; drops any commit not in `main` | Keeps every commit; adds one merge commit |
+
+## What "in sync" means
+
+`develop` is in sync when it **contains** `main`, not when both branches share a SHA. After the
+back-merge `develop` is one merge commit ahead of `main`. That is the expected state.
 
 ## Standard Process
 
-### 1. Sync develop with main (most common)
+### 1. Let the workflow do it
+
+`sync-develop.yml` runs on every push to `main` and merges `origin/main` into `develop` with
+`--no-ff`. After merging a release PR, check that run before doing anything by hand:
 
 ```bash
-# Checkout develop
+gh run list --workflow sync-develop.yml --limit 1
+```
+
+### 2. Manual sync (the workflow failed or the repository does not have it)
+
+```bash
+git fetch origin
 git checkout develop
-
-# Reset to main (HARD reset, not merge!)
-git reset --hard main
-
-# Force push (required after reset)
-git push origin develop --force
-
-# Verify both branches show same commit
-git log --oneline -1 main && git log --oneline -1 develop
+git pull --ff-only origin develop
+git merge origin/main --no-ff -m "chore: sync develop with main"
+# Resolve conflicts if any, then commit
+git push origin develop
 ```
 
-### 2. One-liner version
+If `develop` is protected against direct pushes, open a pull request from a branch instead:
 
 ```bash
-git checkout develop && git reset --hard main && git push origin develop --force
+git checkout -b chore/sync-develop-with-main origin/develop
+git merge origin/main --no-ff -m "chore: sync develop with main"
+git push -u origin chore/sync-develop-with-main
+gh pr create --base develop --title "chore: sync develop with main"
 ```
 
-### 3. Verify success
-
-Both branches MUST show the **same commit SHA**:
-
-```
-ab878f5 feat: add new feature
-ab878f5 feat: add new feature
-```
-
-If SHAs differ, the sync failed.
-
-## Complete Workflow After Release
-
-When releasing a new version:
+### 3. Verify
 
 ```bash
-# 1. Ensure on main with latest
-git checkout main
-git pull origin main
-
-# 2. Create and push tag
-git tag v1.2.0
-git push origin v1.2.0
-
-# 3. Sync develop to main
-git checkout develop
-git reset --hard main
-git push origin develop --force
-
-# 4. Verify
-echo "main:" && git log --oneline -1 main
-echo "develop:" && git log --oneline -1 develop
+git fetch origin
+git merge-base --is-ancestor origin/main origin/develop && echo "in sync"
+git rev-list --count origin/develop..origin/main   # must print 0
 ```
 
 ## Common Mistakes to Avoid
 
-1. **Using merge instead of reset**
-   - `git merge main` creates a merge commit → branches diverge
-   - `git reset --hard main` makes branches identical
-
-2. **Forgetting --force on push**
-   - After `reset --hard`, history is rewritten
-   - Regular `git push` will fail
-   - Must use `git push --force`
-
-3. **Not verifying the result**
-   - Always check both branches show same SHA
-   - If different, something went wrong
-
-4. **Syncing wrong direction**
-   - Usually sync `develop` → `main` (develop follows main)
-   - Rarely sync `main` → `develop` (would lose main's state)
+1. **Resetting `develop` to `main`.** Any commit merged into `develop` after the release branch
+   was cut is lost, and every clone and open pull request diverges.
+2. **Expecting identical SHAs.** A release merged with a merge commit always leaves `develop`
+   one back-merge ahead. Check ancestry, not equality.
+3. **Syncing in the wrong direction.** `main` only receives release and hotfix pull requests.
+   Never merge `develop` into `main` to "sync".
+4. **Skipping the fetch.** Merge `origin/main`, not a stale local `main`.
 
 ## Quick Reference
 
 | Action | Command |
 |--------|---------|
-| Sync develop with main | `git checkout develop && git reset --hard main && git push origin develop --force` |
-| Verify sync | `git log --oneline -1 main && git log --oneline -1 develop` |
-| Check current branch | `git branch --show-current` |
+| Check the automated sync | `gh run list --workflow sync-develop.yml --limit 1` |
+| Manual sync | `git checkout develop && git merge origin/main --no-ff && git push origin develop` |
+| Verify | `git merge-base --is-ancestor origin/main origin/develop && echo "in sync"` |
 
 ## Related
 
 - For Git workflow details → Use `/arc-workflow`
-- For branch naming → Use `/arc-workflow`
+- For releases → Use `/arc-release`

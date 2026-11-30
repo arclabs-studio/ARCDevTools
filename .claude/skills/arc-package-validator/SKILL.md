@@ -30,9 +30,9 @@ Or simply ask: "Validate this package against ARC standards" and I'll run the ch
 ## Validation Categories
 
 ### 📁 Structure (from package-structure.md)
-- `Package.swift` with Swift 6.0 and iOS 17+
+- `Package.swift` with swift-tools-version 6.2 and iOS 26+ (error below 6.0 / iOS 18, warning below 6.2 / iOS 26)
 - `README.md` following ARC Labs template
-- `LICENSE` (MIT)
+- `LICENSE` (PolyForm Noncommercial 1.0.0)
 - `CHANGELOG.md` (Keep a Changelog format)
 - `Sources/PackageName/` directory
 - `Tests/PackageNameTests/` directory

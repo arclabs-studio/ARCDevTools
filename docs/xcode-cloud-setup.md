@@ -118,9 +118,9 @@ Set up these three workflows in Xcode/App Store Connect:
 
 ## ci_scripts Reference
 
-Xcode Cloud auto-detects scripts in the `ci_scripts/` directory at the **project root** (same level as `.gitignore`). Scripts must be **executable** (`chmod +x`).
+Xcode Cloud auto-detects scripts in a `ci_scripts/` directory located **in the same directory as the Xcode project or workspace**, which is not always the repository root, and runs them with that directory as the working directory. Scripts must be **executable** (`chmod +x`). `arcdevtools-setup` installs them in the right place.
 
-Copy templates from `templates/ci_scripts/` into your project root:
+To copy the templates by hand, run this from the directory that holds the `.xcodeproj` (adjust the path to the submodule):
 
 ```bash
 mkdir -p ci_scripts
