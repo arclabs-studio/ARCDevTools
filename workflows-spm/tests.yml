@@ -41,7 +41,42 @@ jobs:
         run: swift --version
 
       - name: Run tests
-        run: swift test --parallel
+        run: swift test --parallel --enable-code-coverage
+
+      # Line coverage of Sources/ only (tests and dependencies excluded).
+      # Below COVERAGE_MIN the job fails; below COVERAGE_TARGET it warns.
+      # Override either with a repository variable of the same name.
+      - name: Check coverage
+        env:
+          COVERAGE_MIN: ${{ vars.COVERAGE_MIN || '80' }}
+          COVERAGE_TARGET: ${{ vars.COVERAGE_TARGET || '100' }}
+        run: |
+          REPORT=$(swift test --show-codecov-path)
+          if [ ! -f "$REPORT" ]; then
+            echo "::error::Coverage report not found at $REPORT"
+            exit 1
+          fi
+
+          read -r COVERED TOTAL <<< "$(jq -r --arg root "$PWD/Sources/" \
+            '[.data[0].files[] | select(.filename | startswith($root)) | .summary.lines]
+             | "\(map(.covered) | add // 0) \(map(.count) | add // 0)"' "$REPORT")"
+
+          if [ "$TOTAL" -eq 0 ]; then
+            echo "::warning::No coverable lines found under Sources/"
+            exit 0
+          fi
+
+          PERCENT=$(awk -v c="$COVERED" -v t="$TOTAL" 'BEGIN { printf "%.2f", c * 100 / t }')
+          echo "## 📊 Coverage: ${PERCENT}% (${COVERED}/${TOTAL} lines)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Minimum ${COVERAGE_MIN}% · target ${COVERAGE_TARGET}%" >> "$GITHUB_STEP_SUMMARY"
+
+          if awk -v p="$PERCENT" -v m="$COVERAGE_MIN" 'BEGIN { exit !(p < m) }'; then
+            echo "::error::Coverage ${PERCENT}% is below the minimum ${COVERAGE_MIN}%"
+            exit 1
+          fi
+          if awk -v p="$PERCENT" -v m="$COVERAGE_TARGET" 'BEGIN { exit !(p < m) }'; then
+            echo "::warning::Coverage ${PERCENT}% is below the target ${COVERAGE_TARGET}%"
+          fi
 
   test-linux:
     name: Build (Linux)
