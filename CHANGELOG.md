@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **SwiftFormat 0.64.7 failed CI on single-line `if` bodies** — 0.64.7 enabled the opt-in `wrapIfStatementBodies` rule by default (reverted in 0.64.8), so `--lint` rejected `if x { return }` on runners with that version. `configs/swiftformat` now disables the rule explicitly, giving the same result on every version. Repositories pick it up after updating the submodule and re-running setup.
 - **`workflows-ios/tests.yml` reported green on failed builds and tests** — the build and test steps ended in `|| true`, and without `pipefail` the `xcpretty` pipe hid `xcodebuild`'s exit code. Both steps now set `pipefail` and fail the job ([#184](https://github.com/arclabs-studio/ARCDevTools/pull/184)).
 - **`templates/ci_scripts/ci_post_clone.sh` only worked in FavRes** — it hardcoded the FavRes project path, used paths relative to the repository root although Xcode Cloud runs `ci_scripts` from the `ci_scripts` directory, and symlinked SwiftLint into `/usr/local/bin`, which is not writable on Xcode Cloud. It now locates `Package.resolved`, anchors paths to `CI_PRIMARY_REPOSITORY_PATH` and leaves the pinned SwiftLint at `.arc-tools/bin`.
 - **`arcdevtools-setup` installed `ci_scripts/` at the repository root** — Xcode Cloud only recognizes the directory next to the Xcode project or workspace. Setup now installs it there and warns about a leftover root copy.
