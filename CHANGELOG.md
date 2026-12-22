@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`no_print` SwiftLint rule** — `configs/swiftlint.base.yml` flags `print(` in code with the message "Use ARCLogger instead of print()". Comments, documentation comments and string literals are not matched. Severity is `warning`, but the hooks and the quality workflows run `swiftlint lint --strict`, so a `print(` call blocks commits, pushes and CI. Repositories pick it up after updating the submodule and re-running setup; a repository that needs `print` (a command-line tool, for example) disables the rule in its own `.swiftlint.yml` or inline.
 - **Coverage gate in `workflows-spm/tests.yml`** — the macOS job runs tests with `--enable-code-coverage` and checks line coverage of `Sources/`. Below 80% the job fails; between 80% and 100% it emits a warning. Override with the `COVERAGE_MIN` and `COVERAGE_TARGET` repository variables. Packages below 80% will fail CI after updating the submodule and re-running setup.
 - **Coverage gate in `workflows-ios/tests.yml`** — tests run with `-enableCodeCoverage YES` and the job checks line coverage of the repository's own sources (test bundles, the ARCDevTools submodule and SwiftPM dependencies excluded). Below 80% the job fails; there is no warning band. Override with the `COVERAGE_MIN` repository variable.
 
