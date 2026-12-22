@@ -215,6 +215,7 @@ ARCDevTools enforces the code style defined in [ARCKnowledge](https://github.com
 | `no_force_cast` | error | Use `as?` instead of `as!` |
 | `no_force_try` | error | Use proper error handling instead of `try!` |
 | `no_empty_line_after_guard` | warning | Clean guard statement formatting |
+| `no_print` | warning | Use ARCLogger instead of `print()` |
 
 Full configs: [`configs/swiftlint.base.yml`](configs/swiftlint.base.yml), [`configs/swiftlint.starter.yml`](configs/swiftlint.starter.yml), and [`configs/swiftformat`](configs/swiftformat).
 

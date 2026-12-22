@@ -1,5 +1,5 @@
 # ARCDevTools SwiftLint Base Configuration
-# Version: 1.3.0
+# Version: 1.4.0
 #
 # This file ships the studio-wide rule set. It is copied verbatim into every
 # consumer project as `.swiftlint.base.yml` on every `arcdevtools-setup` run,
@@ -151,6 +151,17 @@ custom_rules:
     regex: 'try!'
     message: "Avoid force try. Use proper error handling"
     severity: error
+
+  # No print() (from ARCKnowledge) — use Logger / ARCLogger
+  no_print:
+    name: "No Print Statements"
+    regex: '\bprint\('
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Use ARCLogger instead of print()"
+    severity: warning
 
 
 # Reporter (output format)
